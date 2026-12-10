@@ -11,5 +11,8 @@
         "repo": "anthropics/skills"
       }
     }
-  }
+  },
+  "enabledMcpjsonServers": [
+    "rea"
+  ]
 }
