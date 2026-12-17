@@ -44,3 +44,14 @@ App web para **clonar una voz y hacerla hablar**, usando como motor [VoiceStudio
 - **Tus voces**: lista, selección y borrado de las voces clonadas.
 
 Usa la API compatible con ElevenLabs de VoiceStudio (`/elevenlabs/v1/voices`, `/voices/add`, `/text-to-speech/{voz}`, `/speech-to-speech/{voz}`). Clonavoz no incluye código de VoiceStudio: solo se comunica con él. Ten en cuenta que los pesos del modelo predeterminado (OmniVoice) son de uso no comercial.
+
+---
+
+# Clonavoz Nube (`nube/`)
+
+Clonador de voz que funciona desde el celular sin computadora. La página se publica en **Vercel** y usa el modelo **Chatterbox Multilingual** (Resemble AI, licencia MIT, 23 idiomas incluido español) en **Replicate**. Cada fragmento de hasta ~280 caracteres cuesta alrededor de US$0.007.
+
+- `nube/index.html`, `app.js`, `app.css`: la interfaz (graba o sube una muestra, guarda voces en el dispositivo, genera habla y une los fragmentos).
+- `nube/api/`: funciones de Vercel que guardan el token de Replicate en el servidor (`generate`, `status`, `audio`, `check`).
+
+Variables de entorno en Vercel: `REPLICATE_API_TOKEN` (de replicate.com/account/api-tokens) y `APP_PASSWORD` (la clave que pedirá la página para que nadie más gaste tu saldo).

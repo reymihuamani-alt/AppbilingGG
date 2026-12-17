@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#121212">
+  <title>Clonavoz Nube — Clonación de voz</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22"><rect x="9" y="2" width="6" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </span>
+      <b>Clonavoz</b><span class="small muted">Nube</span>
+    </div>
+    <button class="status-pill" id="statusPill" type="button">
+      <span class="dot"></span><span id="statusText">Sin clave</span>
+    </button>
+  </header>
+
+  <main class="app">
+    <section class="card" id="keyCard">
+      <h2>Clave de acceso</h2>
+      <div class="row">
+        <label class="field grow">Escribe la clave que configuraste en Vercel
+          <input id="appKey" type="password" autocomplete="current-password">
+        </label>
+        <button class="btn primary" id="keyBtn" type="button">Entrar</button>
+      </div>
+      <p class="msg" id="keyMsg" role="status"></p>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button role="tab" class="tab active" data-tab="clone" aria-selected="true">Clonar voz</button>
+      <button role="tab" class="tab" data-tab="speak" aria-selected="false">Generar habla</button>
+    </nav>
+
+    <div class="layout">
+      <div class="main-col">
+        <section class="card panel" id="panel-clone">
+          <h2>Graba o sube una muestra</h2>
+          <p class="muted">Lo ideal: <b>10 a 20 segundos</b> de una sola persona, sin música ni ruido, hablando natural.</p>
+
+          <div class="script">
+            <span class="small muted">Puedes leer esto en voz alta:</span>
+            <p id="scriptText"></p>
+            <button class="link" id="newScript" type="button">Otro texto ↻</button>
+          </div>
+
+          <div class="recorder">
+            <button class="mic" id="mic" type="button" aria-label="Grabar"><span></span></button>
+            <div class="rec-info">
+              <div class="rec-time" id="recTime">0:00</div>
+              <canvas class="meter" id="meter" width="600" height="56"></canvas>
+              <div class="rec-actions">
+                <label class="btn ghost">Subir archivo
+                  <input type="file" id="fileIn" accept="audio/*,video/*" hidden>
+                </label>
+                <span class="small muted" id="recHint">Pulsa el micrófono para empezar</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sample" id="sample" hidden>
+            <canvas class="wave" id="wave" width="900" height="90"></canvas>
+            <audio controls id="sampleAudio"></audio>
+            <p class="small quality" id="quality"></p>
+          </div>
+
+          <div class="row">
+            <label class="field grow">Nombre de la voz
+              <input id="voiceName" type="text" maxlength="60" placeholder="Ej.: Mi voz">
+            </label>
+            <label class="field">Idioma
+              <select id="voiceLang"></select>
+            </label>
+          </div>
+
+          <label class="consent">
+            <input type="checkbox" id="consent">
+            <span>Confirmo que esta voz es mía o que tengo el <b>permiso expreso</b> de la persona para clonarla, y que no la usaré para engañar ni suplantar a nadie.</span>
+          </label>
+
+          <button class="btn primary wide" id="saveVoiceBtn" type="button" disabled>Guardar voz clonada</button>
+          <p class="msg" id="cloneMsg" role="status"></p>
+        </section>
+
+        <section class="card panel" id="panel-speak" hidden>
+          <h2>Escribe lo que dirá la voz</h2>
+          <div class="row">
+            <label class="field grow">Voz
+              <select id="speakVoice"></select>
+            </label>
+            <label class="field">Idioma
+              <select id="speakLang"></select>
+            </label>
+          </div>
+          <label class="field">Texto
+            <textarea id="speakText" rows="6" maxlength="3000" placeholder="Hola, esta es mi voz clonada. Puedo leer cualquier texto que escribas aquí."></textarea>
+          </label>
+          <div class="row between small muted"><span id="chunkInfo">Hasta 3000 caracteres</span><span id="charCount">0 / 3000</span></div>
+          <div class="sliders">
+            <label class="field">Expresividad <span id="expVal">0.50</span>
+              <input id="exaggeration" type="range" min="0.25" max="1.5" step="0.05" value="0.5">
+            </label>
+            <label class="field">Ritmo (más bajo = más pausado) <span id="cfgVal">0.50</span>
+              <input id="cfg" type="range" min="0.2" max="1" step="0.05" value="0.5">
+            </label>
+          </div>
+          <button class="btn primary wide" id="speakBtn" type="button">Generar audio</button>
+          <div class="progress" id="progress" hidden><div></div></div>
+          <p class="msg" id="speakMsg" role="status"></p>
+          <p class="cost" id="costInfo"></p>
+        </section>
+
+        <section class="card" id="resultsCard" hidden>
+          <div class="row between"><h2>Resultados</h2><button class="link" id="clearResults" type="button">Limpiar</button></div>
+          <ul class="results" id="results"></ul>
+        </section>
+      </div>
+
+      <aside class="card side">
+        <h2>Tus voces</h2>
+        <ul class="voices" id="voices"></ul>
+        <p class="small muted">Tus voces se guardan solo en este dispositivo. Para usarlas en otro, vuelve a subir la misma muestra allí.</p>
+      </aside>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="alert" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
