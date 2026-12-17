@@ -25,3 +25,22 @@ Atajos: Espacio (reproducir), Supr (borrar punto), Ctrl+Z / Ctrl+Shift+Z, teclas
 - `js/theory.js` — tonalidades, Camelot y compatibilidad
 - `js/demo.js` — canciones demo sintetizadas
 - `js/app.js` — interfaz
+
+---
+
+# Clonavoz — Clonación de voz local (`voz/`)
+
+App web para **clonar una voz y hacerla hablar**, usando como motor [VoiceStudio](https://github.com/debpalash/voicestudio), que corre en tu propia computadora (nada se sube a la nube).
+
+## Cómo usarla
+1. Instala VoiceStudio (app de escritorio o Docker) y deja que descargue su modelo de voz (~2,4 GB).
+2. Permite que la página le hable al servidor: agrega `OMNIVOICE_ALLOWED_ORIGINS=<origen de la página>` (por ejemplo `http://localhost:8000`) en `~/.config/omnivoice/env` (o `%USERPROFILE%\.config\omnivoice\env` en Windows) y reinicia VoiceStudio. Con Docker, pásalo con `-e`.
+3. Sirve el proyecto por http (`python -m http.server 8000`) y abre `http://localhost:8000/voz/`. La app se conecta sola a `http://127.0.0.1:3900`.
+
+## Funciones
+- **Clonar voz**: graba desde el micrófono (con medidor de nivel y texto sugerido para leer) o sube un audio. La muestra se pasa a WAV mono de 24 kHz, se recortan los silencios y se revisa la calidad (duración, volumen, saturación) antes de enviarla. Pide confirmar el consentimiento de la persona dueña de la voz.
+- **Generar habla**: escribe hasta 4096 caracteres, elige voz, idioma, velocidad y formato (MP3, WAV, Opus), escucha y descarga.
+- **Convertir voz**: graba o sube un audio y conviértelo a otra voz conservando el ritmo y la entonación.
+- **Tus voces**: lista, selección y borrado de las voces clonadas.
+
+Usa la API compatible con ElevenLabs de VoiceStudio (`/elevenlabs/v1/voices`, `/voices/add`, `/text-to-speech/{voz}`, `/speech-to-speech/{voz}`). Clonavoz no incluye código de VoiceStudio: solo se comunica con él. Ten en cuenta que los pesos del modelo predeterminado (OmniVoice) son de uso no comercial.

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#121212">
+  <title>Clonavoz — Clonación de voz local</title>
+  <link rel="stylesheet" href="voz.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22"><rect x="9" y="2" width="6" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </span>
+      <b>Clonavoz</b>
+    </div>
+    <button class="status-pill" id="statusPill" type="button" aria-label="Estado de la conexión">
+      <span class="dot"></span><span id="statusText">Sin conectar</span>
+    </button>
+  </header>
+
+  <main class="app">
+    <!-- Conexión -->
+    <section class="card" id="connCard">
+      <h2>1 · Conectar con VoiceStudio</h2>
+      <p class="muted">Clonavoz usa el motor de <b>VoiceStudio</b> que corre en tu propia computadora: tu voz no sale de tu equipo.</p>
+      <div class="row">
+        <label class="field grow">Dirección del servidor
+          <input id="baseUrl" type="url" value="http://127.0.0.1:3900" spellcheck="false">
+        </label>
+        <label class="field grow">Clave API (solo si la configuraste)
+          <input id="apiKey" type="password" placeholder="Opcional" autocomplete="off">
+        </label>
+        <button class="btn primary" id="connectBtn" type="button">Conectar</button>
+      </div>
+      <p class="msg" id="connMsg" role="status"></p>
+      <details class="help" id="connHelp">
+        <summary>¿Cómo instalo y preparo VoiceStudio?</summary>
+        <ol>
+          <li>Instala VoiceStudio (gratis y local) desde su página de descargas, o con Docker:
+            <pre>docker run -d --name voicestudio -p 127.0.0.1:3900:3900 \
+  -e OMNIVOICE_ALLOWED_ORIGINS=<span class="originVal"></span> \
+  -v omnivoice-data:/app/omnivoice_data \
+  ghcr.io/debpalash/voicestudio:stable</pre>
+          </li>
+          <li>Permite que esta página le hable al servidor. Agrega esta línea
+            <pre>OMNIVOICE_ALLOWED_ORIGINS=<span class="originVal"></span></pre>
+            al archivo <code>~/.config/omnivoice/env</code> (macOS/Linux) o
+            <code>%USERPROFILE%\.config\omnivoice\env</code> (Windows) y reinicia VoiceStudio.
+          </li>
+          <li>Abre VoiceStudio una vez y deja que descargue el modelo de voz (unos 2,4 GB).</li>
+          <li>Vuelve aquí y pulsa <b>Conectar</b>. Si el navegador pide permiso para acceder a la red local, acéptalo.</li>
+        </ol>
+        <p class="muted small" id="fileWarn" hidden>⚠ Abriste esta página como archivo (<code>file://</code>). Sírvela por http, por ejemplo con
+          <code>python -m http.server 8000</code> en la carpeta del proyecto, y entra a <code>http://localhost:8000/voz/</code>.</p>
+      </details>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button role="tab" class="tab active" data-tab="clone" aria-selected="true">Clonar voz</button>
+      <button role="tab" class="tab" data-tab="speak" aria-selected="false">Generar habla</button>
+      <button role="tab" class="tab" data-tab="convert" aria-selected="false">Convertir voz</button>
+    </nav>
+
+    <div class="layout">
+      <div class="main-col">
+        <!-- Clonar -->
+        <section class="card panel" id="panel-clone">
+          <h2>2 · Graba o sube una muestra</h2>
+          <p class="muted">Lo ideal: <b>10 a 30 segundos</b> de una sola persona, sin música ni ruido, hablando natural.</p>
+
+          <div class="script" id="readScript">
+            <span class="small muted">Puedes leer esto en voz alta:</span>
+            <p id="scriptText"></p>
+            <button class="link" id="newScript" type="button">Otro texto ↻</button>
+          </div>
+
+          <div class="recorder" data-rec="clone">
+            <button class="mic" type="button" aria-label="Grabar"><span></span></button>
+            <div class="rec-info">
+              <div class="rec-time">0:00</div>
+              <canvas class="meter" width="600" height="56"></canvas>
+              <div class="rec-actions">
+                <label class="btn ghost">Subir archivo
+                  <input type="file" accept="audio/*,video/*" hidden>
+                </label>
+                <span class="small muted rec-hint">Pulsa el micrófono para empezar</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sample" id="cloneSample" hidden>
+            <canvas class="wave" width="900" height="90"></canvas>
+            <audio controls></audio>
+            <p class="small quality"></p>
+          </div>
+
+          <div class="row">
+            <label class="field grow">Nombre de la voz
+              <input id="voiceName" type="text" maxlength="60" placeholder="Ej.: Mi voz">
+            </label>
+            <label class="field">Idioma
+              <select id="voiceLang"></select>
+            </label>
+          </div>
+
+          <label class="consent">
+            <input type="checkbox" id="consent">
+            <span>Confirmo que esta voz es mía o que tengo el <b>permiso expreso</b> de la persona para clonarla, y que no la usaré para engañar ni suplantar a nadie.</span>
+          </label>
+
+          <button class="btn primary wide" id="createVoiceBtn" type="button" disabled>Crear voz clonada</button>
+          <p class="msg" id="cloneMsg" role="status"></p>
+        </section>
+
+        <!-- Generar -->
+        <section class="card panel" id="panel-speak" hidden>
+          <h2>3 · Escribe lo que dirá la voz</h2>
+          <div class="row">
+            <label class="field grow">Voz
+              <select class="voiceSelect" id="speakVoice"></select>
+            </label>
+            <label class="field">Idioma
+              <select id="speakLang"></select>
+            </label>
+          </div>
+          <label class="field">Texto
+            <textarea id="speakText" rows="6" maxlength="4096" placeholder="Hola, esta es mi voz clonada. Puedo leer cualquier texto que escribas aquí."></textarea>
+          </label>
+          <div class="row between small muted"><span>Hasta 4096 caracteres por generación</span><span id="charCount">0 / 4096</span></div>
+          <div class="row">
+            <label class="field grow">Velocidad <span id="speedVal">1.00×</span>
+              <input id="speed" type="range" min="0.7" max="1.3" step="0.05" value="1">
+            </label>
+            <label class="field">Formato
+              <select id="format">
+                <option value="mp3_44100_128">MP3 (128 kbps)</option>
+                <option value="wav_44100">WAV (sin pérdida)</option>
+                <option value="opus_48000_64">Opus</option>
+              </select>
+            </label>
+          </div>
+          <button class="btn primary wide" id="speakBtn" type="button">Generar audio</button>
+          <p class="msg" id="speakMsg" role="status"></p>
+        </section>
+
+        <!-- Convertir -->
+        <section class="card panel" id="panel-convert" hidden>
+          <h2>3 · Di algo con tu voz y conviértelo</h2>
+          <p class="muted">Graba o sube un audio y lo convertimos a la voz elegida, conservando tu ritmo y entonación.</p>
+          <div class="recorder" data-rec="convert">
+            <button class="mic" type="button" aria-label="Grabar"><span></span></button>
+            <div class="rec-info">
+              <div class="rec-time">0:00</div>
+              <canvas class="meter" width="600" height="56"></canvas>
+              <div class="rec-actions">
+                <label class="btn ghost">Subir archivo
+                  <input type="file" accept="audio/*" hidden>
+                </label>
+                <span class="small muted rec-hint">Pulsa el micrófono para empezar</span>
+              </div>
+            </div>
+          </div>
+          <div class="sample" id="convertSample" hidden>
+            <canvas class="wave" width="900" height="90"></canvas>
+            <audio controls></audio>
+          </div>
+          <label class="field">Convertir a la voz
+            <select class="voiceSelect" id="convertVoice"></select>
+          </label>
+          <button class="btn primary wide" id="convertBtn" type="button" disabled>Convertir</button>
+          <p class="msg" id="convertMsg" role="status"></p>
+        </section>
+
+        <section class="card" id="resultsCard" hidden>
+          <div class="row between"><h2>Resultados</h2><button class="link" id="clearResults" type="button">Limpiar</button></div>
+          <ul class="results" id="results"></ul>
+        </section>
+      </div>
+
+      <aside class="card side">
+        <div class="row between"><h2>Tus voces</h2><button class="link" id="refreshVoices" type="button">Actualizar ↻</button></div>
+        <ul class="voices" id="voices"><li class="muted small">Conéctate para ver tus voces.</li></ul>
+        <p class="small muted">El audio generado lleva la marca de agua de IA de VoiceStudio.</p>
+      </aside>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="alert" hidden></div>
+  <script src="voz.js"></script>
+</body>
+</html>
